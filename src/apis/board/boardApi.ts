@@ -295,11 +295,12 @@ export const getPostList = async () =>
 
 export const getPostDetail = async (
   postId: string,
+  signal?: AbortSignal,
 ) => {
   const response =
     await api.get<
       ApiResponse<PostDetailApiResponse>
-    >(`/posts/${postId}`)
+    >(`/posts/${postId}`, { signal })
 
   return toPostDetailResponse(
     response.data.result,
@@ -377,14 +378,6 @@ export const updateComment = async (
 
 export const deleteComment = async (postId: string, commentId: number) => {
   await api.delete<ApiResponse<null>>(`/posts/${postId}/comments/${commentId}`)
-}
-
-export const getComments = async (
-  postId: string,
-) => {
-  const post = await getPostDetail(postId)
-
-  return post.comments
 }
 
 function toPostDetailResponse(
