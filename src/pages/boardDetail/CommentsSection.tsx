@@ -23,7 +23,9 @@ interface CommentsSectionProps {
   comments: CommentResponse[]
   count: number
   currentUserId: number | null
-  onRefresh: () => Promise<void>
+  onCreated: (commentId: number, contents: string, type: CommentType, parentId: number | null) => void
+  onEdited: (commentId: number, contents: string) => void
+  onDeleted: (commentId: number) => void
 }
 
 export function CommentsSection({
@@ -31,12 +33,15 @@ export function CommentsSection({
   comments,
   count,
   currentUserId,
-  onRefresh,
+  onCreated,
+  onEdited,
+  onDeleted,
 }: CommentsSectionProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isAuthenticated } = useAuth()
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const mutationPendingRef = useRef(false)
   const [type, setType] = useState<CommentType>('GENERAL')
   const [contents, setContents] = useState('')
   const [replyTarget, setReplyTarget] = useState<{ id: number; nickname: string } | null>(null)
@@ -51,25 +56,19 @@ export function CommentsSection({
     })
   }
 
-  const runMutation = async (action: () => Promise<unknown>, onSaved: () => void) => {
-    if (isBusy) return
+  const runMutation = async <T,>(action: () => Promise<T>, onSaved: (result: T) => void) => {
+    if (mutationPendingRef.current) return
 
+    mutationPendingRef.current = true
     setIsBusy(true)
     setErrorMessage('')
     try {
-      await action()
+      const result = await action()
+      onSaved(result)
     } catch (error) {
       setErrorMessage(getAuthErrorMessage(error, '요청을 처리하지 못했습니다.'))
-      setIsBusy(false)
-      return
-    }
-
-    onSaved()
-    try {
-      await onRefresh()
-    } catch {
-      setErrorMessage('변경사항은 저장됐지만 목록을 새로고치지 못했습니다. 페이지를 다시 열어주세요.')
     } finally {
+      mutationPendingRef.current = false
       setIsBusy(false)
     }
   }
@@ -89,7 +88,8 @@ export function CommentsSection({
         parentId: replyTarget?.id ?? null,
         type: replyTarget ? 'GENERAL' : type,
       }),
-      () => {
+      (commentId) => {
+        onCreated(commentId, trimmed, replyTarget ? 'GENERAL' : type, replyTarget?.id ?? null)
         setContents('')
         setReplyTarget(null)
       },
@@ -103,6 +103,7 @@ export function CommentsSection({
     void runMutation(
       () => updateComment(postId, commentId, trimmed),
       () => {
+        onEdited(commentId, trimmed)
         setEditingId(null)
         setEditContents('')
       },
@@ -119,6 +120,7 @@ export function CommentsSection({
     void runMutation(
       () => deleteComment(postId, comment.id),
       () => {
+        onDeleted(comment.id)
         if (replyTarget?.id === comment.id) setReplyTarget(null)
         if (editingId === comment.id) setEditingId(null)
       },
