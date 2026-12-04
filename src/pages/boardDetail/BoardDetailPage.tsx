@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { getMyInfo } from '@/apis/auth'
 import {
   deletePost,
   getPostDetail,
+  type CommentResponse,
   type PostDetailResponse,
 } from '@/apis/board/boardApi'
 import {
@@ -71,8 +72,26 @@ const REACTION_OPTIONS: Array<{
   },
 ]
 
+function fillPendingAuthor(
+  comment: CommentResponse,
+  userId: number,
+  nickname: string,
+): CommentResponse {
+  return {
+    ...comment,
+    ...(comment.writerId === 0 ? { writerId: userId, nickname } : {}),
+    replies: comment.replies.map((reply) =>
+      fillPendingAuthor(reply, userId, nickname),
+    ),
+  }
+}
+
 export function BoardDetailPage() {
   const { postId } = useParams<{ postId: string }>()
+  return <BoardDetailContent key={postId} postId={postId} />
+}
+
+function BoardDetailContent({ postId }: { postId: string | undefined }) {
   const navigate = useNavigate()
   const numericPostId = Number(postId)
 
@@ -81,6 +100,7 @@ export function BoardDetailPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [actionMessage, setActionMessage] = useState('')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+  const [currentUserNickname, setCurrentUserNickname] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [reactionCounts, setReactionCounts] = useState<ReactionCounts>(
     EMPTY_REACTION_COUNTS,
@@ -89,11 +109,13 @@ export function BoardDetailPage() {
   const [pendingReaction, setPendingReaction] = useState<ReactionType | null>(
     null,
   )
+  const reactionPendingRef = useRef(false)
   const [isReactionLoading, setIsReactionLoading] = useState(true)
   const [reactionMessage, setReactionMessage] = useState('')
   const [isScrapped, setIsScrapped] = useState(false)
   const [scrapCount, setScrapCount] = useState(0)
   const [isScrapPending, setIsScrapPending] = useState(false)
+  const scrapPendingRef = useRef(false)
   const [reloadKey, setReloadKey] = useState(0)
   const isValidPostId =
     postId !== undefined && /^\d+$/.test(postId) && Number.isSafeInteger(numericPostId) && numericPostId > 0
@@ -108,28 +130,33 @@ export function BoardDetailPage() {
     }
 
     let cancelled = false
+    const controller = new AbortController()
 
-    getPostDetail(postId)
-      .then((data) => {
-        if (!cancelled) {
-          setPost(data)
-          setIsScrapped(data.scrapped ?? false)
-          setScrapCount(data.scrapCount ?? 0)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setErrorMessage('꿀조합을 불러오지 못했습니다.')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
+    queueMicrotask(() => {
+      if (cancelled) return
+      getPostDetail(postId, controller.signal)
+        .then((data) => {
+          if (!cancelled) {
+            setPost(data)
+            setIsScrapped(data.scrapped ?? false)
+            setScrapCount(data.scrapCount ?? 0)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setErrorMessage('꿀조합을 불러오지 못했습니다.')
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsLoading(false)
+          }
+        })
+    })
 
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [isValidPostId, postId, reloadKey])
 
@@ -140,23 +167,26 @@ export function BoardDetailPage() {
 
     let cancelled = false
 
-    getPostReactions(postId)
-      .then((result) => {
-        if (!cancelled) {
-          setReactionCounts(result.counts)
-          setMyReactions(result.myReactions)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setReactionMessage('반응 정보를 불러오지 못했습니다.')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsReactionLoading(false)
-        }
-      })
+    queueMicrotask(() => {
+      if (cancelled) return
+      getPostReactions(postId)
+        .then((result) => {
+          if (!cancelled) {
+            setReactionCounts(result.counts)
+            setMyReactions(result.myReactions)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setReactionMessage('반응 정보를 불러오지 못했습니다.')
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsReactionLoading(false)
+          }
+        })
+    })
 
     return () => {
       cancelled = true
@@ -169,17 +199,28 @@ export function BoardDetailPage() {
     }
 
     let cancelled = false
-    getMyInfo()
-      .then((me) => {
-        if (!cancelled) {
-          setCurrentUserId(me.userId)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setCurrentUserId(null)
-        }
-      })
+    queueMicrotask(() => {
+      if (cancelled) return
+      getMyInfo()
+        .then((me) => {
+          if (!cancelled) {
+            setCurrentUserId(me.userId)
+            setCurrentUserNickname(me.nickname)
+            setPost((current) => current && {
+              ...current,
+              comments: current.comments.map((comment) =>
+                fillPendingAuthor(comment, me.userId, me.nickname),
+              ),
+            })
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setCurrentUserId(null)
+            setCurrentUserNickname(null)
+          }
+        })
+    })
 
     return () => {
       cancelled = true
@@ -195,10 +236,64 @@ export function BoardDetailPage() {
     setReloadKey((currentKey) => currentKey + 1)
   }
 
-  const refreshPost = async () => {
-    if (!postId) return
-    const updated = await getPostDetail(postId)
-    setPost(updated)
+  const handleCommentCreated = (
+    commentId: number,
+    contents: string,
+    type: CommentResponse['type'],
+    parentId: number | null,
+  ) => {
+    const now = new Date().toISOString()
+    const comment: CommentResponse = {
+      id: commentId,
+      type,
+      nickname: currentUserNickname ?? '나',
+      writerId: currentUserId ?? 0,
+      contents,
+      createdAt: now,
+      updatedAt: now,
+      replies: [],
+    }
+    setPost((current) => current && {
+      ...current,
+      comments: parentId === null
+        ? [...current.comments, comment]
+        : current.comments.map((item) => item.id === parentId
+          ? { ...item, replies: [...item.replies, comment] }
+          : item),
+      commentCount: current.commentCount + 1,
+    })
+  }
+
+  const handleCommentEdited = (commentId: number, contents: string) => {
+    const update = (comment: CommentResponse): CommentResponse => comment.id === commentId
+      ? { ...comment, contents, updatedAt: new Date().toISOString() }
+      : { ...comment, replies: comment.replies.map(update) }
+    setPost((current) => current && {
+      ...current,
+      comments: current.comments.map(update),
+    })
+  }
+
+  const handleCommentDeleted = (commentId: number) => {
+    setPost((current) => {
+      if (!current) return current
+      const removed = current.comments
+        .flatMap((comment) => [comment, ...comment.replies])
+        .find((comment) => comment.id === commentId)
+      return {
+        ...current,
+        comments: current.comments
+          .filter((comment) => comment.id !== commentId)
+          .map((comment) => ({
+            ...comment,
+            replies: comment.replies.filter((reply) => reply.id !== commentId),
+          })),
+        commentCount: Math.max(
+          0,
+          current.commentCount - (removed ? 1 + removed.replies.length : 0),
+        ),
+      }
+    })
   }
 
   const handleDelete = async () => {
@@ -239,10 +334,11 @@ export function BoardDetailPage() {
   }
 
   const handleReaction = async (type: ReactionType) => {
-    if (!postId || pendingReaction || !requireLogin()) {
+    if (!postId || reactionPendingRef.current || !requireLogin()) {
       return
     }
 
+    reactionPendingRef.current = true
     const isSelected = myReactions.includes(type)
 
     try {
@@ -262,15 +358,17 @@ export function BoardDetailPage() {
         getAuthErrorMessage(error, '반응을 처리하지 못했습니다.'),
       )
     } finally {
+      reactionPendingRef.current = false
       setPendingReaction(null)
     }
   }
 
   const handleScrap = async () => {
-    if (!postId || isScrapPending || !requireLogin()) {
+    if (!postId || scrapPendingRef.current || !requireLogin()) {
       return
     }
 
+    scrapPendingRef.current = true
     try {
       setIsScrapPending(true)
       setActionMessage('')
@@ -290,6 +388,7 @@ export function BoardDetailPage() {
         getAuthErrorMessage(error, '스크랩을 처리하지 못했습니다.'),
       )
     } finally {
+      scrapPendingRef.current = false
       setIsScrapPending(false)
     }
   }
@@ -538,7 +637,9 @@ export function BoardDetailPage() {
           comments={post.comments}
           count={post.commentCount}
           currentUserId={currentUserId}
-          onRefresh={refreshPost}
+          onCreated={handleCommentCreated}
+          onEdited={handleCommentEdited}
+          onDeleted={handleCommentDeleted}
         />
       </div>
     </main>
