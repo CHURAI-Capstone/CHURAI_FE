@@ -420,7 +420,7 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
   const isOwner = currentUserId !== null && post.writerId === currentUserId
 
   return (
-    <main className="relative min-h-dvh w-full bg-white pb-10">
+    <main className="relative min-h-dvh w-full bg-gray1 pb-10">
       <DetailHeader onBack={() => navigate(-1)} />
 
       <section
@@ -444,7 +444,7 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
         )}
       </section>
 
-      <div className="px-6 pt-5">
+      <div className="bg-white px-6 pt-5">
         <section className="border-gray1 flex items-center gap-3 border-b pb-4">
           <div className="bg-sub text-main flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold">
             {post.nickname.slice(0, 1)}
@@ -672,7 +672,7 @@ function DetailError({
   onRetry?: () => void
 }) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col bg-white">
+    <div className="relative flex min-h-dvh w-full flex-col bg-gray1">
       <DetailHeader onBack={onBack} />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="caption1-medium text-gray3">{message}</p>
@@ -692,10 +692,10 @@ function DetailError({
 
 function BoardDetailLoading({ onBack }: { onBack: () => void }) {
   return (
-    <div className="relative min-h-dvh w-full bg-white">
+    <div className="relative min-h-dvh w-full bg-gray1">
       <DetailHeader onBack={onBack} />
       <div className="bg-gray1 h-55 animate-pulse" />
-      <div className="flex flex-col gap-4 p-6">
+      <div className="flex flex-col gap-4 bg-white p-6">
         <div className="bg-gray1 h-10 w-36 animate-pulse rounded-lg" />
         <div className="bg-gray1 h-7 w-3/4 animate-pulse rounded-lg" />
         <div className="bg-gray1 h-24 animate-pulse rounded-xl" />
