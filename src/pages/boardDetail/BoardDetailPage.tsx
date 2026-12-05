@@ -420,7 +420,7 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
   const isOwner = currentUserId !== null && post.writerId === currentUserId
 
   return (
-    <main className="relative mx-auto min-h-dvh w-full max-w-107.5 bg-white pb-10">
+    <main className="relative min-h-dvh w-full bg-white pb-10">
       <DetailHeader onBack={() => navigate(-1)} />
 
       <section
@@ -672,7 +672,7 @@ function DetailError({
   onRetry?: () => void
 }) {
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white">
+    <div className="relative flex min-h-dvh w-full flex-col bg-white">
       <DetailHeader onBack={onBack} />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="caption1-medium text-gray3">{message}</p>
@@ -692,7 +692,7 @@ function DetailError({
 
 function BoardDetailLoading({ onBack }: { onBack: () => void }) {
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-107.5 bg-white">
+    <div className="relative min-h-dvh w-full bg-white">
       <DetailHeader onBack={onBack} />
       <div className="bg-gray1 h-55 animate-pulse" />
       <div className="flex flex-col gap-4 p-6">

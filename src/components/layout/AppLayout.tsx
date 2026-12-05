@@ -26,7 +26,7 @@ export function AppLayout() {
 
   return (
     <div
-      className="bg-gray1 relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col overflow-x-hidden"
+      className="bg-gray1 relative flex min-h-dvh w-full flex-col"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -66,14 +66,16 @@ export function AppLayout() {
       <Outlet />
 
       {showFab && (
-        <button
-          type="button"
-          onClick={() => navigate(routePaths.boardCreate)}
-          className="bg-main fixed right-6 bottom-6 z-50 rounded-full p-3 shadow-lg"
-          aria-label="레시피 작성"
-        >
-          <CreateButton className="h-7 w-7" />
-        </button>
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 mx-auto w-full max-w-107.5 px-6">
+          <button
+            type="button"
+            onClick={() => navigate(routePaths.boardCreate)}
+            className="pointer-events-auto bg-main ml-auto block rounded-full p-3 shadow-lg"
+            aria-label="레시피 작성"
+          >
+            <CreateButton className="h-7 w-7" />
+          </button>
+        </div>
       )}
     </div>
   )
