@@ -15,9 +15,9 @@ export function AuthLayout({
   title,
 }: AuthLayoutProps) {
   return (
-    <main className="min-h-dvh bg-white">
+    <main className="min-h-dvh bg-gray1">
       <div
-        className="bg-gray1 mx-auto flex min-h-dvh w-full max-w-107.5 flex-col justify-center px-5 py-10"
+        className="flex min-h-dvh w-full flex-col justify-center px-5 py-10"
         style={{
           paddingTop: 'max(40px, env(safe-area-inset-top))',
           paddingBottom: 'max(40px, env(safe-area-inset-bottom))',
