@@ -35,11 +35,30 @@ body,
   min-height: 100%;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+@media (min-width: 461px) {
+  html {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
 body {
   margin: 0;
   font-family: var(--font-pretendard);
   color: var(--color-black);
   background-color: var(--color-white);
+}
+
+#root {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  background-color: var(--color-gray1);
+  overflow-x: clip;
 }
 
 /* Typography */

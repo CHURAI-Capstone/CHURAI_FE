@@ -22,6 +22,7 @@ import DeleteIcon from '@/assets/icons/delete.svg?react'
 import EyeIcon from '@/assets/icons/eye.svg?react'
 import ImageIcon from '@/assets/icons/image.svg?react'
 import WriteIcon from '@/assets/icons/write.svg?react'
+import { AppHeader } from '@/components/layout/AppHeader'
 import { getAuthErrorMessage } from '@/features/auth/getAuthErrorMessage'
 import { getAccessToken } from '@/features/auth/tokenStorage'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -420,12 +421,12 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
   const isOwner = currentUserId !== null && post.writerId === currentUserId
 
   return (
-    <main className="relative mx-auto min-h-dvh w-full max-w-107.5 bg-white pb-10">
+    <main className="relative min-h-dvh w-full bg-gray1 pb-10">
       <DetailHeader onBack={() => navigate(-1)} />
 
       <section
         aria-label="꿀조합 이미지"
-        className="scrollbar-none flex h-55 snap-x gap-2 overflow-x-auto bg-gray1 p-2"
+        className="scrollbar-none mx-4 flex h-55 snap-x gap-2 overflow-x-auto rounded-t-2xl bg-gray1 p-2"
       >
         {imageUrls.length > 0 ? (
           imageUrls.map((imageUrl, index) => (
@@ -444,7 +445,7 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
         )}
       </section>
 
-      <div className="px-6 pt-5">
+      <div className="mx-4 rounded-b-2xl bg-white px-6 pt-5 shadow-sm">
         <section className="border-gray1 flex items-center gap-3 border-b pb-4">
           <div className="bg-sub text-main flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold">
             {post.nickname.slice(0, 1)}
@@ -648,17 +649,20 @@ function BoardDetailContent({ postId }: { postId: string | undefined }) {
 
 function DetailHeader({ onBack }: { onBack: () => void }) {
   return (
-    <header className="bg-main relative flex h-14 items-center justify-center text-white">
-      <button
-        type="button"
-        onClick={onBack}
-        className="absolute left-6 flex h-9 w-9 items-center justify-center"
-        aria-label="이전 화면으로 이동"
-      >
-        <BackIcon className="h-6 w-6" />
-      </button>
-      <h1 className="body2-semibold">꿀조합 상세</h1>
-    </header>
+    <>
+      <AppHeader />
+      <div className="mb-5 flex items-center gap-3 px-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-9 w-9 shrink-0 items-center justify-center"
+          aria-label="이전 화면으로 이동"
+        >
+          <BackIcon className="h-5 w-5" />
+        </button>
+        <p className="heading1-semibold">꿀조합 상세</p>
+      </div>
+    </>
   )
 }
 
@@ -672,7 +676,7 @@ function DetailError({
   onRetry?: () => void
 }) {
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col bg-white">
+    <div className="relative flex min-h-dvh w-full flex-col bg-gray1">
       <DetailHeader onBack={onBack} />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="caption1-medium text-gray3">{message}</p>
@@ -692,13 +696,15 @@ function DetailError({
 
 function BoardDetailLoading({ onBack }: { onBack: () => void }) {
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-107.5 bg-white">
+    <div className="relative min-h-dvh w-full bg-gray1">
       <DetailHeader onBack={onBack} />
-      <div className="bg-gray1 h-55 animate-pulse" />
-      <div className="flex flex-col gap-4 p-6">
-        <div className="bg-gray1 h-10 w-36 animate-pulse rounded-lg" />
-        <div className="bg-gray1 h-7 w-3/4 animate-pulse rounded-lg" />
-        <div className="bg-gray1 h-24 animate-pulse rounded-xl" />
+      <div className="mx-4 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <div className="bg-gray1 h-55 animate-pulse" />
+        <div className="flex flex-col gap-4 bg-white p-6">
+          <div className="bg-gray1 h-10 w-36 animate-pulse rounded-lg" />
+          <div className="bg-gray1 h-7 w-3/4 animate-pulse rounded-lg" />
+          <div className="bg-gray1 h-24 animate-pulse rounded-xl" />
+        </div>
       </div>
     </div>
   )
